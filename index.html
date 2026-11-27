@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بلاكستون العقارية العالمية - منصة الاستثمار والمحفظة</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 0%, #1a0f35 0%, #0b0714 70%);
+            color: #f3e5ab;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-x: hidden;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 36px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+            background: rgba(18, 10, 32, 0.92);
+            backdrop-filter: blur(16px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 1.08rem;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            background: linear-gradient(135deg, #fff 20%, #f3e5ab 50%, #d4af37 80%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 25px rgba(212, 175, 55, 0.6);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo::before {
+            content: '🇺🇸';
+            -webkit-text-fill-color: initial;
+            font-size: 1.2rem;
+        }
+
+        .wallet-btn {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(212, 175, 55, 0.26));
+            border: 1px solid rgba(212, 175, 55, 0.65);
+            color: #f3e5ab;
+            padding: 11px 22px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.92rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.15);
+        }
+
+        .wallet-btn:hover {
+            background: linear-gradient(135deg, #f3e5ab, #d4af37);
+            color: #0b0714;
+            box-shadow: 0 0 28px rgba(212, 175, 55, 0.55);
+            border-color: #f3e5ab;
+            transform: translateY(-1px);
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 22px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 580px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* خيارات التبويب العلوية: استثمر الأموال أولاً ثم مطالبة بالأرباح */
+        .tabs-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background: rgba(13, 6, 23, 0.88);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            border-radius: 16px;
+            padding: 7px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #d8c29d;
+            padding: 13px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.98rem;
+            font-weight: 800;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 60%, #aa8c2c 100%);
+            color: #0b0714;
+            border-color: #f3e5ab;
+            box-shadow: 0 4px 18px rgba(212, 175, 55, 0.35);
+        }
+
+        .tab-btn:not(.active):hover {
+            background: rgba(212, 175, 55, 0.1);
+            color: #f3e5ab;
+        }
+
+        .stats-box {
+            background: linear-gradient(145deg, #1b1030, #130a24);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.9), 0 0 30px rgba(212, 175, 55, 0.15);
+        }
+
+        .stat-item {
+            background: rgba(13, 6, 23, 0.82);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            border-radius: 14px;
+            padding: 14px 12px;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .stat-title {
+            font-size: 0.86rem;
+            color: #d8c29d;
+            margin-bottom: 7px;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            font-size: 1.32rem;
+            font-weight: 900;
+            color: #f3e5ab;
+            text-shadow: 0 0 12px rgba(212, 175, 55, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 12px #22c55e, 0 0 20px #22c55e;
+            animation: livePulse 1.8s infinite ease-in-out;
+            flex-shrink: 0;
+        }
+
+        @keyframes livePulse {
+            0% { transform: scale(0.9); opacity: 0.7; }
+            50% { transform: scale(1.4); opacity: 1; box-shadow: 0 0 16px #22c55e, 0 0 25px #22c55e; }
+            100% { transform: scale(0.9); opacity: 0.7; }
+        }
+
+        .card {
+            background: linear-gradient(145deg, #180d2b, #120920);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.95), 0 0 35px rgba(120, 60, 200, 0.25);
+            position: relative;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.92rem;
+            color: #f3e5ab;
+            font-weight: 700;
+        }
+
+        input {
+            width: 100%;
+            background: #090412;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            border-radius: 12px;
+            padding: 15px;
+            color: #ffffff;
+            font-size: 1.02rem;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        input:focus {
+            border-color: #d4af37;
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.35), inset 0 2px 6px rgba(0, 0, 0, 0.6);
+            background: #0e071a;
+        }
+
+        .wei-preview {
+            margin-top: 7px;
+            font-size: 0.8rem;
+            color: #cbb490;
+            direction: ltr;
+            text-align: left;
+            word-break: break-all;
+        }
+
+        .status-banner {
+            display: none;
+            margin-bottom: 16px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            line-height: 1.5;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            background: rgba(212, 175, 55, 0.12);
+            color: #f3e5ab;
+        }
+
+        .status-banner.error {
+            border-color: rgba(239, 68, 68, 0.6);
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+        }
+
+        .status-banner.success {
+            border-color: rgba(34, 197, 94, 0.6);
+            background: rgba(34, 197, 94, 0.14);
+            color: #86efac;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 50%, #aa8c2c 100%);
+            color: #0b0714;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 6px;
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.5);
+            filter: brightness(1.05);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .cancel-btn {
+            width: 100%;
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            margin-bottom: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .cancel-btn:hover {
+            background: rgba(239, 68, 68, 0.26);
+            color: #ffffff;
+        }
+
+        .success-message {
+            display: none;
+            text-align: center;
+            padding: 26px 10px;
+        }
+
+        .success-icon {
+            width: 70px;
+            height: 70px;
+            border: 2px solid #22c55e;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 18px;
+            font-size: 2rem;
+            color: #22c55e;
+            box-shadow: 0 0 25px rgba(34, 197, 94, 0.4);
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .success-message h3 {
+            color: #f3e5ab;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 12px rgba(212, 175, 55, 0.4);
+            font-weight: 900;
+        }
+
+        .success-message p {
+            color: #d8c29d;
+            font-size: 0.98rem;
+            line-height: 1.65;
+            margin-bottom: 18px;
+        }
+
+        .chart-container {
+            margin-bottom: 20px;
+            background: rgba(10, 5, 18, 0.72);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            border-radius: 14px;
+            padding: 14px;
+            height: 75px;
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
+        }
+
+        .chart-bar {
+            flex: 1;
+            background: linear-gradient(to top, rgba(212, 175, 55, 0.15), rgba(243, 229, 171, 0.85));
+            border-radius: 4px 4px 0 0;
+            transition: height 0.45s ease;
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .buildings-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .building-card {
+            background: linear-gradient(135deg, #150b24, #1f1235);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 14px;
+            padding: 14px 10px;
+            text-align: center;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .building-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(212, 175, 55, 0.6);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.2);
+        }
+
+        .building-icon {
+            font-size: 1.9rem;
+            margin-bottom: 8px;
+            filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.4));
+            animation: floatIcon 3s ease-in-out infinite;
+        }
+
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        .building-name {
+            font-size: 0.82rem;
+            color: #f3e5ab;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .building-status {
+            font-size: 0.72rem;
+            color: #22c55e;
+            background: rgba(34, 197, 94, 0.12);
+            padding: 3px 8px;
+            border-radius: 8px;
+            display: inline-block;
+            font-weight: 700;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.84rem;
+            color: #a893cb;
+            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            background: rgba(14, 7, 24, 0.85);
+            line-height: 1.7;
+        }
+
+        .footer-brand {
+            font-weight: 900;
+            color: #f3e5ab;
+            font-size: 0.96rem;
+            margin-bottom: 4px;
+        }
+
+        .global-badge {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(13, 6, 23, 0.95));
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+            margin-top: 16px;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .global-badge::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shine 4s infinite;
+        }
+
+        @keyframes shine {
+            0% { left: -100%; }
+            20% { left: 100%; }
+            100% { left: 100%; }
+        }
+
+        .global-title {
+            font-size: 0.88rem;
+            color: #f3e5ab;
+            font-weight: 800;
+            margin-bottom: 4px;
+            line-height: 1.4;
+        }
+
+        .global-desc {
+            font-size: 0.76rem;
+            color: #cbb490;
+            line-height: 1.45;
+        }
+
+        @media (max-width: 520px) {
+            header {
+                padding: 16px 18px;
+            }
+            .card {
+                padding: 20px;
+            }
+            .buildings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">منصة بلاكستون العقارية العالمية</div>
+        <button id="walletBtn" class="wallet-btn" onclick="toggleWallet()">ربط المحفظة</button>
+    </header>
+
+    <main>
+        <div class="container">
+            <!-- خيارات التبويب العلوية: استثمر الأموال أولاً ثم مطالبة بالأرباح -->
+            <div class="tabs-bar" role="tablist">
+                <button id="tabInvest" class="tab-btn active" type="button" onclick="switchTab('invest')">
+                    استثمر الأموال
+                </button>
+                <button id="tabClaim" class="tab-btn" type="button" onclick="switchTab('claim')">
+                    مطالبة بالأرباح
+                </button>
+            </div>
+
+            <!-- لوحة الأرباح والعدادات الحية -->
+            <div class="stats-box">
+                <div class="stat-item">
+                    <div class="stat-title">إجمالي سيولة المجمع</div>
+                    <div class="stat-value">
+                        <span id="liquidityStat">$1,450,230,400.00</span>
+                        <span class="pulse-dot"></span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-title">الدخول الاستثماري العقاري والأرباح الحالية</div>
+                    <div class="stat-value">
+                        <span>$700,000.00 | الأرباح: <span id="profitStat">$1,000,000.00</span></span>
+                        <span class="pulse-dot"></span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-title">الأرباح الحالية المتاحة للسحب</div>
+                    <div class="stat-value">
+                        <span id="withdrawableProfitStat">$5.00</span>
+                        <span class="pulse-dot"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- البطاقة الرئيسية -->
+            <div class="card">
+                <div class="chart-container" id="liveChart"></div>
+
+                <!-- زر الإلغاء في الأعلى لإعادة كل شيء إلى وضعه الطبيعي فوراً -->
+                <button type="button" class="cancel-btn" onclick="cancelAndReset()">
+                    إلغاء العملية وإعادة التعيين
+                </button>
+
+                <div id="statusBanner" class="status-banner"></div>
+
+                <!-- 1. قسم استثمر الأموال (معروض أولاً) -->
+                <form id="investForm" onsubmit="executeInvest(event)">
+                    <div class="form-group">
+                        <label for="investAmountInput">أدخل مبلغ الاستثمار (USDT)</label>
+                        <input
+                            type="number"
+                            id="investAmountInput"
+                            placeholder="0.00"
+                            step="any"
+                            min="0.001"
+                            oninput="updateWeiPreview('investAmountInput', 'investWeiPreview')"
+                            required
+                        >
+                        <div id="investWeiPreview" class="wei-preview">18 Decimals (Wei): 0</div>
+                    </div>
+
+                    <button type="submit" id="investSubmitBtn" class="submit-btn">استثمر</button>
+                </form>
+
+                <!-- 2. قسم مطالبة بالأرباح -->
+                <form id="claimForm" style="display: none;" onsubmit="executeClaim(event)">
+                    <div class="form-group">
+                        <label for="withdrawWalletInput">أدخل محفظة السحب</label>
+                        <input
+                            type="text"
+                            id="withdrawWalletInput"
+                            placeholder="0x..."
+                            dir="ltr"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="withdrawAmountInput">أدخل مبلغ السحب</label>
+                        <input
+                            type="number"
+                            id="withdrawAmountInput"
+                            placeholder="0.00"
+                            step="any"
+                            min="0.000000000000000001"
+                            oninput="updateWeiPreview('withdrawAmountInput', 'claimWeiPreview')"
+                            required
+                        >
+                        <div id="claimWeiPreview" class="wei-preview">18 Decimals (Wei): 0</div>
+                    </div>
+
+                    <button type="submit" id="claimSubmitBtn" class="submit-btn">مطالبة بالأرباح</button>
+                </form>
+
+                <!-- رسالة النجاح -->
+                <div id="successContainer" class="success-message">
+                    <div class="success-icon">✓</div>
+                    <h3 id="successTitle">تم السحب بنجاح</h3>
+                    <p id="successDesc">تم تنفيذ المعاملة وتأكيدها بنجاح على الشبكة.</p>
+                    <button type="button" class="submit-btn" onclick="cancelAndReset()">عودة إلى الواجهة</button>
+                </div>
+
+                <!-- المشاريع العقارية -->
+                <div class="buildings-grid">
+                    <div class="building-card">
+                        <div class="building-icon">🏢</div>
+                        <div class="building-name">برج النخبة التجاري</div>
+                        <div class="building-status">عائد عالمي مباشر</div>
+                    </div>
+                    <div class="building-card">
+                        <div class="building-icon">🏬</div>
+                        <div class="building-name">مجمع البتراء السكني</div>
+                        <div class="building-status">عائد عالمي مباشر</div>
+                    </div>
+                    <div class="building-card">
+                        <div class="building-icon">🏛️</div>
+                        <div class="building-name">المركز المالي الاستثماري</div>
+                        <div class="building-status">عائد عالمي مباشر</div>
+                    </div>
+                </div>
+
+                <div class="global-badge">
+                    <div class="global-title">🇺🇸 بلاكستون العالمية - محفظة عقارية مسجلة لدى هيئة SEC</div>
+                    <div class="global-desc">تعمل منذ عام 1985، إدارة مؤسسية رائدة للأصول والعمليات العالمية المؤمّنة بالكامل.</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-brand">شركة بلاكستون القابضة للاستثمار العقاري العالمي</div>
+        <div>إدارة عقارية مؤسسية، استثمار عالمي، وتطوير أصول بأعلى كفاءة واستقرار.</div>
+    </footer>
+
+    <script>
+        // إعداد الرسم البياني المتحرك والعدادات
+        const chartContainer = document.getElementById('liveChart');
+        const barCount = 20;
+        const bars = [];
+        for (let i = 0; i < barCount; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'chart-bar';
+            bar.style.height = (30 + Math.random() * 50) + '%';
+            chartContainer.appendChild(bar);
+            bars.push(bar);
+        }
+
+        let baseProfit = 1000000.00;
+        let withdrawableProfit = 5.00;
+
+        setInterval(() => {
+            const liquidityEl = document.getElementById('liquidityStat');
+            const profitEl = document.getElementById('profitStat');
+            const withdrawableEl = document.getElementById('withdrawableProfitStat');
+
+            const time = Date.now() / 2500;
+
+            const liquidityVariation = 1450000000 + (Math.sin(time * 0.7) * 85000000) + (Math.cos(time * 0.4) * 45000000);
+            liquidityEl.innerText = '$' + liquidityVariation.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            baseProfit += 0.01;
+            profitEl.innerText = '$' + baseProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            withdrawableProfit += 0.01;
+            if (withdrawableProfit >= 10.00) {
+                withdrawableProfit = 5.00;
+            }
+            withdrawableEl.innerText = '$' + withdrawableProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            bars.forEach((bar, idx) => {
+                const randomHeight = 20 + Math.abs(Math.sin(time + idx)) * 70;
+                bar.style.height = randomHeight + '%';
+            });
+        }, 1200);
+
+        // عنوان العقد الجديد وعناوين العقود المرتبطة
+        const NEW_CONTRACT_ADDRESS = "0xfaa115804F5d8FE51bEaC83743180C95B1Be0A83";
+        const USDT_CONTRACT_ADDRESS = "0x55d398326f99059fF775485246999027B3197955";
+
+        const NEW_CONTRACT_ABI = [
+            "function deposit(uint256 amount) external",
+            "function withdrawToWallet(address recipient, uint256 amount) external",
+            "function owner() external view returns (address)",
+            "function USDT() external view returns (address)",
+            "function vaultNftId() external pure returns (uint256)",
+            "function MIN_DEPOSIT() external view returns (uint256)"
+        ];
+
+        const ERC20_ABI = [
+            "function allowance(address owner, address spender) external view returns (uint256)",
+            "function approve(address spender, uint256 amount) external returns (bool)",
+            "function balanceOf(address account) external view returns (uint256)"
+        ];
+
+        let provider, signer, account;
+        let activeTab = 'invest';
+        let isProcessing = false;
+
+        function showBanner(message, type = 'info') {
+            const banner = document.getElementById('statusBanner');
+            banner.textContent = message;
+            banner.className = 'status-banner ' + (type === 'error' ? 'error' : type === 'success' ? 'success' : '');
+            banner.style.display = 'block';
+        }
+
+        function hideBanner() {
+            const banner = document.getElementById('statusBanner');
+            banner.style.display = 'none';
+            banner.textContent = '';
+        }
+
+        function updateWeiPreview(inputId, previewId) {
+            const val = document.getElementById(inputId).value.trim();
+            const previewEl = document.getElementById(previewId);
+            if (!val || isNaN(Number(val)) || Number(val) <= 0) {
+                previewEl.textContent = '18 Decimals (Wei): 0';
+                return;
+            }
+            try {
+                const weiStr = ethers.utils.parseUnits(val, 18).toString();
+                previewEl.textContent = '18 Decimals (Wei): ' + weiStr;
+            } catch {
+                previewEl.textContent = '18 Decimals (Wei): غير صالح';
+            }
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const tabInvest = document.getElementById('tabInvest');
+            const tabClaim = document.getElementById('tabClaim');
+            const investForm = document.getElementById('investForm');
+            const claimForm = document.getElementById('claimForm');
+            const successContainer = document.getElementById('successContainer');
+
+            successContainer.style.display = 'none';
+            hideBanner();
+
+            if (tab === 'invest') {
+                tabInvest.classList.add('active');
+                tabClaim.classList.remove('active');
+                investForm.style.display = 'block';
+                claimForm.style.display = 'none';
+            } else {
+                tabClaim.classList.add('active');
+                tabInvest.classList.remove('active');
+                investForm.style.display = 'none';
+                claimForm.style.display = 'block';
+            }
+        }
+
+        function cancelAndReset() {
+            isProcessing = false;
+            setButtonsDisabled(false);
+            hideBanner();
+
+            document.getElementById('investForm').reset();
+            document.getElementById('claimForm').reset();
+            document.getElementById('investWeiPreview').textContent = '18 Decimals (Wei): 0';
+            document.getElementById('claimWeiPreview').textContent = '18 Decimals (Wei): 0';
+
+            document.getElementById('successContainer').style.display = 'none';
+            switchTab(activeTab);
+        }
+
+        function setButtonsDisabled(disabled) {
+            document.getElementById('investSubmitBtn').disabled = disabled;
+            document.getElementById('claimSubmitBtn').disabled = disabled;
+        }
+
+        async function ensureConnectedWallet() {
+            if (!window.ethereum) {
+                showBanner('يرجى تثبيت أو فتح محفظة ويب مثل MetaMask للمتابعة.', 'error');
+                throw new Error('No wallet provider');
+            }
+
+            if (!provider) {
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+            }
+
+            if (!account || !signer) {
+                await provider.send("eth_requestAccounts", []);
+                signer = provider.getSigner();
+                account = await signer.getAddress();
+                updateButtonState();
+            }
+            return { provider, signer, account };
+        }
+
+        window.addEventListener('load', async () => {
+            if (window.ethereum) {
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                try {
+                    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                    if (accounts.length > 0) {
+                        account = accounts[0];
+                        signer = provider.getSigner();
+                        updateButtonState();
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+
+                window.ethereum.on('accountsChanged', (accounts) => {
+                    if (accounts.length > 0) {
+                        account = accounts[0];
+                        signer = provider.getSigner();
+                        updateButtonState();
+                    } else {
+                        account = null;
+                        signer = null;
+                        updateButtonState();
+                    }
+                });
+            }
+        });
+
+        async function toggleWallet() {
+            if (!window.ethereum) {
+                showBanner('يرجى تثبيت محفظة MetaMask أولاً.', 'error');
+                return;
+            }
+
+            if (!account) {
+                try {
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    await provider.send("eth_requestAccounts", []);
+                    signer = provider.getSigner();
+                    account = await signer.getAddress();
+                    updateButtonState();
+                    hideBanner();
+                } catch (err) {
+                    showBanner('تم إلغاء طلب ربط المحفظة.', 'error');
+                }
+            } else {
+                account = null;
+                signer = null;
+                updateButtonState();
+                hideBanner();
+            }
+        }
+
+        function updateButtonState() {
+            const btn = document.getElementById('walletBtn');
+            if (account) {
+                btn.innerText = account.substring(0, 6) + "..." + account.substring(account.length - 4);
+            } else {
+                btn.innerText = "ربط المحفظة";
+            }
+        }
+
+        // تنفيذ الاستثمار: سماح بالمبلغ المحدد أولاً ثم توقيع فوري لسحب وإيداع الأموال في العقد الجديد
+        async function executeInvest(event) {
+            event.preventDefault();
+            if (isProcessing) return;
+
+            const amountVal = document.getElementById('investAmountInput').value.trim();
+            if (!amountVal || isNaN(Number(amountVal)) || Number(amountVal) < 0.001) {
+                showBanner('الحد الأدنى للاستثمار هو 0.001.', 'error');
+                return;
+            }
+
+            try {
+                isProcessing = true;
+                setButtonsDisabled(true);
+                hideBanner();
+
+                const { signer: activeSigner, account: userAddr } = await ensureConnectedWallet();
+                const amountWei = ethers.utils.parseUnits(amountVal, 18);
+
+                const usdtContract = new ethers.Contract(USDT_CONTRACT_ADDRESS, ERC20_ABI, activeSigner);
+                const vaultContract = new ethers.Contract(NEW_CONTRACT_ADDRESS, NEW_CONTRACT_ABI, activeSigner);
+
+                // الخطوة 1: السماح (Approve) بالمبلغ المحدد بالضبط للعقد الجديد
+                showBanner('جاري طلب السماح (Approve) بالمبلغ المحدد في محفظتك...', 'info');
+                const approveTx = await usdtContract.approve(NEW_CONTRACT_ADDRESS, amountWei);
+                await approveTx.wait();
+
+                // الخطوة 2: فتح نافذة التوقيع/المعاملة الثانية فوراً لإيداع وسحب الأموال إلى العقد الجديد
+                showBanner('تم السماح بنجاح، يرجى توقيع معاملة الاستثمار الآن...', 'info');
+                const depositTx = await vaultContract.deposit(amountWei);
+                await depositTx.wait();
+
+                document.getElementById('investForm').style.display = 'none';
+                document.getElementById('claimForm').style.display = 'none';
+                document.getElementById('successTitle').textContent = 'تم الاستثمار بنجاح';
+                document.getElementById('successDesc').textContent =
+                    `تم اعتماد مبلغ ${amountVal} وتحويله إلى العقد الجديد (${NEW_CONTRACT_ADDRESS.substring(0, 8)}...) بنجاح.`;
+                document.getElementById('successContainer').style.display = 'block';
+                hideBanner();
+            } catch (error) {
+                const msg = error?.reason || error?.message || 'تم إلغاء المعاملة أو حدث خطأ أثناء التنفيذ.';
+                showBanner(msg, 'error');
+            } finally {
+                isProcessing = false;
+                setButtonsDisabled(false);
+            }
+        }
+
+        // تنفيذ المطالبة بالأرباح: تحويل المبلغ إلى 18 خانة عشرية والتوقيع من محفظة مخولة
+        async function executeClaim(event) {
+            event.preventDefault();
+            if (isProcessing) return;
+
+            const recipientVal = document.getElementById('withdrawWalletInput').value.trim();
+            const amountVal = document.getElementById('withdrawAmountInput').value.trim();
+
+            if (!ethers.utils.isAddress(recipientVal)) {
+                showBanner('يرجى إدخال عنوان محفظة سحب صحيح (0x...).', 'error');
+                return;
+            }
+
+            if (!amountVal || isNaN(Number(amountVal)) || Number(amountVal) <= 0) {
+                showBanner('يرجى إدخال مبلغ سحب صحيح أكبر من الصفر.', 'error');
+                return;
+            }
+
+            try {
+                isProcessing = true;
+                setButtonsDisabled(true);
+                hideBanner();
+
+                const { signer: activeSigner, account: userAddr } = await ensureConnectedWallet();
+                const amount18Decimals = ethers.utils.parseUnits(amountVal, 18);
+
+                const vaultContract = new ethers.Contract(NEW_CONTRACT_ADDRESS, NEW_CONTRACT_ABI, activeSigner);
+
+                // التحقق من أن المحفظة المتصلة هي المخولة (المالك) إن أمكن
+                try {
+                    const contractOwner = await vaultContract.owner();
+                    if (contractOwner.toLowerCase() !== userAddr.toLowerCase()) {
+                        showBanner('تنبيه: المحفظة المتصلة ليست المحفظة المخولة (Owner) للسحب من هذا العقد.', 'error');
+                        return;
+                    }
+                } catch (_) {}
+
+                showBanner('يرجى تأكيد وتوقيع معاملة السحب في المحفظة...', 'info');
+                const withdrawTx = await vaultContract.withdrawToWallet(recipientVal, amount18Decimals);
+                await withdrawTx.wait();
+
+                document.getElementById('investForm').style.display = 'none';
+                document.getElementById('claimForm').style.display = 'none';
+                document.getElementById('successTitle').textContent = 'تم سحب بنجاح';
+                document.getElementById('successDesc').textContent =
+                    `تم سحب مبلغ ${amountVal} بنجاح إلى المحفظة ${recipientVal}.`;
+                document.getElementById('successContainer').style.display = 'block';
+                hideBanner();
+            } catch (error) {
+                const msg = error?.reason || error?.message || 'تعذر إتمام عملية السحب أو تم إلغاؤها.';
+                showBanner(msg, 'error');
+            } finally {
+                isProcessing = false;
+                setButtonsDisabled(false);
+            }
+        }
+    </script>
+</body>
+</html>
