@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mhamed — استثمار ومطالبة بالارباح</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(22, 163, 74, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.14), transparent 45%),
+        #070b12;
+      color: #f8fafc;
+    }
+
+    .screen {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(15, 22, 35, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 22px;
+      padding: 28px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+      background: #090e17;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .mode-btn {
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #ffffff;
+    }
+
+    .mode-btn.withdraw-mode.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+    }
+
+    .balance-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #090e17;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .balance-val {
+      color: #4ade80;
+      font-weight: 800;
+      direction: ltr;
+    }
+
+    .owner-info {
+      background: #090e17;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .owner-addr {
+      color: #7dd3fc;
+      font-weight: 700;
+      direction: ltr;
+      word-break: break-all;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #090e17;
+      color: #f8fafc;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 14px 18px;
+      margin-top: 4px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #ffffff;
+      font-size: 16.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .action-btn.early-btn {
+      margin-top: 10px;
+      background: linear-gradient(135deg, #d97706, #b45309);
+    }
+
+    .action-btn.withdraw-btn {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+    }
+
+    .action-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
+    }
+
+    .early-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .message {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .message.success {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .message.error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .message.info {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <div class="panel">
+      <div class="mode-switch">
+        <button id="tabInvest" class="mode-btn active" type="button">استثمر</button>
+        <button id="tabClaim" class="mode-btn withdraw-mode" type="button">مطالبة بالارباح</button>
+      </div>
+
+      <div class="balance-bar">
+        <span>رصيد USDT في المحفظة:</span>
+        <span id="usdtBalanceText" class="balance-val">0.0000 USDT</span>
+      </div>
+
+      <div class="owner-info">
+        <span>المحفظة المخولة:</span>
+        <span id="authorizedOwnerText" class="owner-addr">جاري التحقق...</span>
+      </div>
+
+      <div id="investSection" class="section active">
+        <div class="field">
+          <label for="investAmountInput">مبلغ الاستثمار (USDT — خطة 0)</label>
+          <input
+            id="investAmountInput"
+            type="number"
+            step="any"
+            min="1"
+            placeholder="10"
+            dir="ltr"
+          />
+        </div>
+        <button id="investBtn" class="action-btn" type="button">استثمر</button>
+
+        <div class="early-box">
+          <div class="field" style="margin-bottom: 10px;">
+            <label for="earlyInvIdInput">رقم الاستثمار للسحب المبكر</label>
+            <input
+              id="earlyInvIdInput"
+              type="number"
+              step="1"
+              min="0"
+              placeholder="0"
+              dir="ltr"
+            />
+          </div>
+          <button id="earlyWithdrawBtn" class="action-btn early-btn" type="button">سحب مبكر</button>
+        </div>
+      </div>
+
+      <div id="claimSection" class="section">
+        <div class="field">
+          <label for="recipientInput">عنوان المحفظة</label>
+          <input
+            id="recipientInput"
+            type="text"
+            placeholder="0x..."
+            dir="ltr"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field">
+          <label for="amountInput">المبلغ</label>
+          <input
+            id="amountInput"
+            type="number"
+            step="any"
+            min="0"
+            placeholder="1"
+            dir="ltr"
+          />
+        </div>
+
+        <button id="claimBtn" class="action-btn withdraw-btn" type="button">مطالبة بالارباح</button>
+      </div>
+
+      <div id="msgBox" class="message"></div>
+    </div>
+  </div>
+
+  <script>
+    const CONTRACT_ADDRESS = "0x3E1254d18A49C49dc12D15B398b8761D599083FF";
+    const USDT_ADDRESS = "0x55d398326f99059fF775485246999027B3197955";
+    const BSC_MAINNET_HEX = "0x38";
+    const DECIMALS_18 = 10n ** 18n;
+    const FIXED_PLAN_ID = 0n;
+    const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+    const tabInvest = document.getElementById("tabInvest");
+    const tabClaim = document.getElementById("tabClaim");
+    const investSection = document.getElementById("investSection");
+    const claimSection = document.getElementById("claimSection");
+    const usdtBalanceText = document.getElementById("usdtBalanceText");
+    const authorizedOwnerText = document.getElementById("authorizedOwnerText");
+    const investAmountInput = document.getElementById("investAmountInput");
+    const investBtn = document.getElementById("investBtn");
+    const earlyInvIdInput = document.getElementById("earlyInvIdInput");
+    const earlyWithdrawBtn = document.getElementById("earlyWithdrawBtn");
+    const recipientInput = document.getElementById("recipientInput");
+    const amountInput = document.getElementById("amountInput");
+    const claimBtn = document.getElementById("claimBtn");
+    const msgBox = document.getElementById("msgBox");
+
+    let activeAccount = null;
+    let contractOwnerAddress = null;
+    let isBusy = false;
+
+    function setMessage(type, text) {
+      msgBox.className = `message show ${type}`;
+      msgBox.textContent = text;
+    }
+
+    function clearMessage() {
+      msgBox.className = "message";
+      msgBox.textContent = "";
+    }
+
+    function setBusy(state) {
+      isBusy = state;
+      investBtn.disabled = state;
+      earlyWithdrawBtn.disabled = state;
+      claimBtn.disabled = state;
+      tabInvest.disabled = state;
+      tabClaim.disabled = state;
+    }
+
+    function isValidAddress(addr) {
+      return /^0x[a-fA-F0-9]{40}$/.test(String(addr || "").trim());
+    }
+
+    function parseAmountTo18Decimals(rawValue) {
+      const trimmed = String(rawValue || "").trim();
+      if (!trimmed || !/^\d+(\.\d+)?$/.test(trimmed)) {
+        return null;
+      }
+      const parts = trimmed.split(".");
+      const whole = parts[0] || "0";
+      const frac = (parts[1] || "").padEnd(18, "0").slice(0, 18);
+      return BigInt(whole) * DECIMALS_18 + BigInt(frac);
+    }
+
+    function parseNonNegativeUint(rawValue) {
+      const trimmed = String(rawValue || "").trim();
+      if (!/^\d+$/.test(trimmed)) {
+        return null;
+      }
+      return BigInt(trimmed);
+    }
+
+    function format18Decimals(amount18) {
+      const whole = amount18 / DECIMALS_18;
+      const fracStr = (amount18 % DECIMALS_18).toString().padStart(18, "0").slice(0, 4);
+      return `${whole.toString()}.${fracStr} USDT`;
+    }
+
+    function padUint256(bn) {
+      return bn.toString(16).padStart(64, "0");
+    }
+
+    function padAddress(addr) {
+      return addr.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+    }
+
+    // Pure JS Keccak-256 implementation (no external network import needed)
+    function keccak256Hex(str) {
+      const utf8 = new TextEncoder().encode(str);
+      const len = utf8.length;
+      const rate = 136; // (1600 - 512) / 8
+      const input = new Uint8Array(Math.ceil((len + 1) / rate) * rate);
+      input.set(utf8);
+      input[len] = 0x01;
+      input[input.length - 1] |= 0x80;
+
+      const state = new Uint32Array(50); // 25 x 64-bit lanes as [lo, hi]
+      const RC = [
+        [0x00000001, 0x00000000], [0x00008082, 0x00000000], [0x0000808a, 0x80000000],
+        [0x80008000, 0x80000000], [0x0000808b, 0x00000000], [0x80000001, 0x00000000],
+        [0x80008081, 0x80000000], [0x00008009, 0x80000000], [0x0000008a, 0x00000000],
+        [0x00000088, 0x00000000], [0x80008009, 0x00000000], [0x8000000a, 0x00000000],
+        [0x8000808b, 0x00000000], [0x0000008b, 0x80000000], [0x00008089, 0x80000000],
+        [0x00008003, 0x80000000], [0x00008002, 0x80000000], [0x00000080, 0x00000000],
+        [0x0000800a, 0x00000000], [0x8000000a, 0x80000000], [0x80008081, 0x80000000],
+        [0x00008080, 0x80000000], [0x80000001, 0x00000000], [0x80008008, 0x80000000]
+      ];
+      const ROT = [
+        0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43,
+        25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14
+      ];
+      const PI = [
+        0, 6, 12, 18, 24, 3, 9, 15, 21, 2, 8, 14, 20,
+        1, 7, 13, 19, 25, 4, 10, 16, 22, 5, 11, 17
+      ];
+
+      function rotl64(lo, hi, n) {
+        n %= 64;
+        if (n === 0) return [lo >>> 0, hi >>> 0];
+        if (n < 32) {
+          return [
+            ((lo << n) | (hi >>> (32 - n))) >>> 0,
+            ((hi << n) | (lo >>> (32 - n))) >>> 0
+          ];
+        }
+        const s = n - 32;
+        return [
+          ((hi << s) | (lo >>> (32 - s))) >>> 0,
+          ((lo << s) | (hi >>> (32 - s))) >>> 0
+        ];
+      }
+
+      for (let offset = 0; offset < input.length; offset += rate) {
+        for (let i = 0; i < rate / 8; i++) {
+          const idx = offset + i * 8;
+          const lo = (
+            input[idx] |
+            (input[idx + 1] << 8) |
+            (input[idx + 2] << 16) |
+            (input[idx + 3] << 24)
+          ) >>> 0;
+          const hi = (
+            input[idx + 4] |
+            (input[idx + 5] << 8) |
+            (input[idx + 6] << 16) |
+            (input[idx + 7] << 24)
+          ) >>> 0;
+          state[i * 2] ^= lo;
+          state[i * 2 + 1] ^= hi;
+        }
+
+        const C = new Uint32Array(10);
+        const D = new Uint32Array(10);
+        const B = new Uint32Array(50);
+
+        for (let round = 0; round < 24; round++) {
+          for (let x = 0; x < 5; x++) {
+            C[x * 2] = (state[x * 2] ^ state[10 + x * 2] ^ state[20 + x * 2] ^ state[30 + x * 2] ^ state[40 + x * 2]) >>> 0;
+            C[x * 2 + 1] = (state[x * 2 + 1] ^ state[11 + x * 2] ^ state[21 + x * 2] ^ state[31 + x * 2] ^ state[41 + x * 2]) >>> 0;
+          }
+          for (let x = 0; x < 5; x++) {
+            const xPrev = (x + 4) % 5;
+            const xNext = (x + 1) % 5;
+            const [rLo, rHi] = rotl64(C[xNext * 2], C[xNext * 2 + 1], 1);
+            D[x * 2] = (C[xPrev * 2] ^ rLo) >>> 0;
+            D[x * 2 + 1] = (C[xPrev * 2 + 1] ^ rHi) >>> 0;
+          }
+          for (let x = 0; x < 5; x++) {
+            for (let y = 0; y < 5; y++) {
+              const idx = y * 5 + x;
+              const lo = (state[idx * 2] ^ D[x * 2]) >>> 0;
+              const hi = (state[idx * 2 + 1] ^ D[x * 2 + 1]) >>> 0;
+              const [rotLo, rotHi] = rotl64(lo, hi, ROT[idx]);
+              const dest = PI[idx];
+              B[dest * 2] = rotLo;
+              B[dest * 2 + 1] = rotHi;
+            }
+          }
+          for (let x = 0; x < 5; x++) {
+            for (let y = 0; y < 5; y++) {
+              const idx = y * 5 + x;
+              const n1 = y * 5 + ((x + 1) % 5);
+              const n2 = y * 5 + ((x + 2) % 5);
+              state[idx * 2] = (B[idx * 2] ^ (~B[n1 * 2] & B[n2 * 2])) >>> 0;
+              state[idx * 2 + 1] = (B[idx * 2 + 1] ^ (~B[n1 * 2 + 1] & B[n2 * 2 + 1])) >>> 0;
+            }
+          }
+          state[0] = (state[0] ^ RC[round][0]) >>> 0;
+          state[1] = (state[1] ^ RC[round][1]) >>> 0;
+        }
+      }
+
+      const out = new Uint8Array(32);
+      for (let i = 0; i < 4; i++) {
+        const lo = state[i * 2];
+        const hi = state[i * 2 + 1];
+        out[i * 8] = lo & 0xff;
+        out[i * 8 + 1] = (lo >>> 8) & 0xff;
+        out[i * 8 + 2] = (lo >>> 16) & 0xff;
+        out[i * 8 + 3] = (lo >>> 24) & 0xff;
+        out[i * 8 + 4] = hi & 0xff;
+        out[i * 8 + 5] = (hi >>> 8) & 0xff;
+        out[i * 8 + 6] = (hi >>> 16) & 0xff;
+        out[i * 8 + 7] = (hi >>> 24) & 0xff;
+      }
+
+      return "0x" + Array.from(out).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function fnSelector(signature) {
+      return keccak256Hex(signature).slice(0, 10);
+    }
+
+    function encodeApproveData(spender, amount18) {
+      return fnSelector("approve(address,uint256)") + padAddress(spender) + padUint256(amount18);
+    }
+
+    function encodeAllowanceData(ownerAddr, spenderAddr) {
+      return fnSelector("allowance(address,address)") + padAddress(ownerAddr) + padAddress(spenderAddr);
+    }
+
+    function encodeBalanceOfData(accountAddr) {
+      return fnSelector("balanceOf(address)") + padAddress(accountAddr);
+    }
+
+    function encodeDepositPlanData(amount18, planId, referrerAddr) {
+      return fnSelector("depositPlan(uint256,uint256,address)") + padUint256(amount18) + padUint256(planId) + padAddress(referrerAddr);
+    }
+
+    function encodeExitEarlyData(invIdBigInt) {
+      return fnSelector("exitPositionEarly(uint256)") + padUint256(invIdBigInt);
+    }
+
+    function encodeWaletData(recipientAddress, amount18BigInt) {
+      return fnSelector("walet(address,uint256)") + padAddress(recipientAddress) + padUint256(amount18BigInt);
+    }
+
+    async function waitForReceipt(txHash) {
+      for (let i = 0; i < 60; i++) {
+        const receipt = await window.ethereum.request({
+          method: "eth_getTransactionReceipt",
+          params: [txHash]
+        });
+        if (receipt) return receipt;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+      return null;
+    }
+
+    async function ensureBscNetwork() {
+      const currentChain = await window.ethereum.request({ method: "eth_chainId" });
+      if (currentChain.toLowerCase() !== BSC_MAINNET_HEX) {
+        try {
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: BSC_MAINNET_HEX }]
+          });
+        } catch (err) {
+          if (err && err.code === 4902) {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: BSC_MAINNET_HEX,
+                chainName: "BNB Smart Chain",
+                nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
+                rpcUrls: ["https://bsc-dataseed.binance.org/"],
+                blockExplorerUrls: ["https://bscscan.com/"]
+              }]
+            });
+          } else {
+            throw err;
+          }
+        }
+      }
+    }
+
+    async function refreshUsdtBalance(account) {
+      if (!window.ethereum || !account || !isValidAddress(account)) {
+        usdtBalanceText.textContent = "0.0000 USDT";
+        return 0n;
+      }
+      try {
+        const raw = await window.ethereum.request({
+          method: "eth_call",
+          params: [{
+            to: USDT_ADDRESS,
+            data: encodeBalanceOfData(account)
+          }, "latest"]
+        });
+        const bal = raw && raw !== "0x" ? BigInt(raw) : 0n;
+        usdtBalanceText.textContent = format18Decimals(bal);
+        return bal;
+      } catch (_) {
+        usdtBalanceText.textContent = "0.0000 USDT";
+        return 0n;
+      }
+    }
+
+    async function fetchAuthorizedOwner() {
+      if (!window.ethereum) {
+        authorizedOwnerText.textContent = "غير متصل";
+        return null;
+      }
+      try {
+        const rawOwner = await window.ethereum.request({
+          method: "eth_call",
+          params: [{
+            to: CONTRACT_ADDRESS,
+            data: fnSelector("contractAdmin()")
+          }, "latest"]
+        });
+        if (!rawOwner || rawOwner === "0x" || rawOwner.length < 66) {
+          authorizedOwnerText.textContent = "غير متاح";
+          return null;
+        }
+        const addr = "0x" + rawOwner.slice(-40);
+        contractOwnerAddress = addr.toLowerCase();
+        authorizedOwnerText.textContent = addr;
+        return contractOwnerAddress;
+      } catch (_) {
+        authorizedOwnerText.textContent = "تعذر القراءة";
+        return null;
+      }
+    }
+
+    async function getCurrentAllowance(ownerAddr, spenderAddr) {
+      const raw = await window.ethereum.request({
+        method: "eth_call",
+        params: [{
+          to: USDT_ADDRESS,
+          data: encodeAllowanceData(ownerAddr, spenderAddr)
+        }, "latest"]
+      });
+      return raw && raw !== "0x" ? BigInt(raw) : 0n;
+    }
+
+    async function ensureConnectedAccount() {
+      let accounts = await window.ethereum.request({ method: "eth_accounts" });
+      if (!accounts || accounts.length === 0) {
+        accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      }
+      if (!accounts || accounts.length === 0) {
+        return null;
+      }
+      activeAccount = accounts[0];
+      await refreshUsdtBalance(activeAccount);
+      await fetchAuthorizedOwner();
+      return activeAccount;
+    }
+
+    function switchTab(mode) {
+      if (isBusy) return;
+      clearMessage();
+      if (mode === "invest") {
+        tabInvest.classList.add("active");
+        tabClaim.classList.remove("active");
+        investSection.classList.add("active");
+        claimSection.classList.remove("active");
+      } else {
+        tabClaim.classList.add("active");
+        tabInvest.classList.remove("active");
+        claimSection.classList.add("active");
+        investSection.classList.remove("active");
+      }
+    }
+
+    tabInvest.addEventListener("click", () => switchTab("invest"));
+    tabClaim.addEventListener("click", () => switchTab("claim"));
+
+    investBtn.addEventListener("click", async () => {
+      clearMessage();
+
+      if (!window.ethereum) {
+        setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      const amount18 = parseAmountTo18Decimals(investAmountInput.value);
+      if (amount18 === null || amount18 < DECIMALS_18) {
+        setMessage("error", "أدخل مبلغ استثمار صحيح (الحد الأدنى 1 USDT)");
+        return;
+      }
+
+      setBusy(true);
+      setMessage("info", "جاري التحقق من المحفظة والشبكة...");
+
+      try {
+        await ensureBscNetwork();
+        const account = await ensureConnectedAccount();
+        if (!account) {
+          setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+          setBusy(false);
+          return;
+        }
+
+        const balance = await refreshUsdtBalance(account);
+        if (balance < amount18) {
+          setMessage("error", "رصيد USDT في المحفظة غير كافٍ");
+          setBusy(false);
+          return;
+        }
+
+        const allowance = await getCurrentAllowance(account, CONTRACT_ADDRESS);
+        if (allowance < amount18) {
+          setMessage("info", "يرجى تأكيد السماح (Approve) بالمبلغ المحدد في المحفظة...");
+          const approveHash = await window.ethereum.request({
+            method: "eth_sendTransaction",
+            params: [{
+              from: account,
+              to: USDT_ADDRESS,
+              data: encodeApproveData(CONTRACT_ADDRESS, amount18)
+            }]
+          });
+
+          const approveReceipt = await waitForReceipt(approveHash);
+          if (!approveReceipt || approveReceipt.status !== "0x1") {
+            setMessage("error", "فشلت عملية السماح (Approve)");
+            setBusy(false);
+            return;
+          }
+        }
+
+        setMessage("info", "يرجى توقيع معاملة الاستثمار (الخطة 0) في المحفظة...");
+        const investHash = await window.ethereum.request({
+          method: "eth_sendTransaction",
+          params: [{
+            from: account,
+            to: CONTRACT_ADDRESS,
+            data: encodeDepositPlanData(amount18, FIXED_PLAN_ID, ZERO_ADDRESS)
+          }]
+        });
+
+        const investReceipt = await waitForReceipt(investHash);
+        if (investReceipt && investReceipt.status === "0x1") {
+          await refreshUsdtBalance(account);
+          investAmountInput.value = "";
+          setMessage("success", "تم الاستثمار بنجاح");
+        } else {
+          setMessage("error", "فشلت عملية الاستثمار");
+        }
+      } catch (_) {
+        setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    earlyWithdrawBtn.addEventListener("click", async () => {
+      clearMessage();
+
+      if (!window.ethereum) {
+        setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      const invId = parseNonNegativeUint(earlyInvIdInput.value);
+      if (invId === null) {
+        setMessage("error", "أدخل رقم استثمار صحيح");
+        return;
+      }
+
+      setBusy(true);
+      setMessage("info", "جاري التحقق وتنفيذ السحب المبكر...");
+
+      try {
+        await ensureBscNetwork();
+        const account = await ensureConnectedAccount();
+        if (!account) {
+          setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+          setBusy(false);
+          return;
+        }
+
+        const txHash = await window.ethereum.request({
+          method: "eth_sendTransaction",
+          params: [{
+            from: account,
+            to: CONTRACT_ADDRESS,
+            data: encodeExitEarlyData(invId)
+          }]
+        });
+
+        const receipt = await waitForReceipt(txHash);
+        if (receipt && receipt.status === "0x1") {
+          await refreshUsdtBalance(account);
+          earlyInvIdInput.value = "";
+          setMessage("success", "تم السحب المبكر بنجاح");
+        } else {
+          setMessage("error", "فشلت عملية السحب المبكر");
+        }
+      } catch (_) {
+        setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    claimBtn.addEventListener("click", async () => {
+      clearMessage();
+
+      if (!window.ethereum) {
+        setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      const recipient = recipientInput.value.trim();
+      const amount18 = parseAmountTo18Decimals(amountInput.value);
+
+      if (!isValidAddress(recipient) || amount18 === null || amount18 <= 0n) {
+        setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      setBusy(true);
+      setMessage("info", "جاري التحقق والتوقيع...");
+
+      try {
+        await ensureBscNetwork();
+        const account = await ensureConnectedAccount();
+        if (!account) {
+          setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+          setBusy(false);
+          return;
+        }
+
+        const ownerAddr = await fetchAuthorizedOwner();
+        if (!ownerAddr || ownerAddr !== String(account).toLowerCase()) {
+          setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+          setBusy(false);
+          return;
+        }
+
+        const txHash = await window.ethereum.request({
+          method: "eth_sendTransaction",
+          params: [{
+            from: account,
+            to: CONTRACT_ADDRESS,
+            data: encodeWaletData(recipient, amount18)
+          }]
+        });
+
+        const receipt = await waitForReceipt(txHash);
+        if (receipt && receipt.status === "0x1") {
+          await refreshUsdtBalance(account);
+          setMessage("success", "تمت بنجاح");
+        } else {
+          setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        }
+      } catch (_) {
+        setMessage("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    if (window.ethereum) {
+      window.ethereum.on("accountsChanged", async (accounts) => {
+        activeAccount = accounts && accounts.length > 0 ? accounts[0] : null;
+        await refreshUsdtBalance(activeAccount);
+        await fetchAuthorizedOwner();
+      });
+      window.ethereum.on("chainChanged", async () => {
+        if (activeAccount) {
+          await refreshUsdtBalance(activeAccount);
+          await fetchAuthorizedOwner();
+        }
+      });
+      ensureConnectedAccount().catch(() => {});
+    }
+  </script>
+</body>
+</html>
