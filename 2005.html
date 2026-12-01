@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مطالبة بالارباح</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d1117;
+      color: #f0f6fc;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #21262d;
+      color: #8b949e;
+      border: 1px solid #30363d;
+    }
+    .badge.connected {
+      color: #3fb950;
+      border-color: rgba(63, 185, 80, 0.4);
+      background: rgba(63, 185, 80, 0.1);
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #c9d1d9;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+      color: #f0f6fc;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus {
+      border-color: #2f81f7;
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: #238636;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, opacity 0.2s ease;
+    }
+    button:hover:not(:disabled) {
+      background: #2ea043;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .status {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      display: none;
+      word-break: break-word;
+    }
+    .status.show {
+      display: block;
+    }
+    .status.success {
+      background: rgba(63, 185, 80, 0.14);
+      border: 1px solid rgba(63, 185, 80, 0.45);
+      color: #7ee787;
+    }
+    .status.error {
+      background: rgba(248, 81, 73, 0.14);
+      border: 1px solid rgba(248, 81, 73, 0.45);
+      color: #ffa198;
+    }
+    .status.info {
+      background: rgba(47, 129, 247, 0.14);
+      border: 1px solid rgba(47, 129, 247, 0.45);
+      color: #79c0ff;
+    }
+    .meta {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #8b949e;
+      text-align: center;
+      direction: ltr;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1 class="title">مطالبة بالارباح</h1>
+      <span id="walletBadge" class="badge">جاري الاتصال...</span>
+    </div>
+
+    <div class="field">
+      <label for="recipientInput">عنوان الشخص (Recipient)</label>
+      <input
+        id="recipientInput"
+        type="text"
+        placeholder="0x..."
+        dir="ltr"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="field">
+      <label for="amountInput">المبلغ (0.01 فأكثر)</label>
+      <input
+        id="amountInput"
+        type="number"
+        step="any"
+        min="0.01"
+        placeholder="مثال: 0.01"
+        dir="ltr"
+      />
+    </div>
+
+    <button id="claimBtn" type="button">مطالبة بالارباح</button>
+
+    <div id="statusBox" class="status"></div>
+
+    <div class="meta">Contract: 0xE5fe8Dc0CB244DC408204532A20bD9587AECB847</div>
+  </div>
+
+  <script>
+    const CONTRACT_ADDRESS = "0xE5fe8Dc0CB244DC408204532A20bD9587AECB847";
+    const BSC_MAINNET_HEX = "0x38"; // 56
+
+    const walletBadge = document.getElementById("walletBadge");
+    const recipientInput = document.getElementById("recipientInput");
+    const amountInput = document.getElementById("amountInput");
+    const claimBtn = document.getElementById("claimBtn");
+    const statusBox = document.getElementById("statusBox");
+
+    let currentAccount = null;
+
+    function showStatus(type, message) {
+      statusBox.className = `status show ${type}`;
+      statusBox.textContent = message;
+    }
+
+    function setConnectedUI(account) {
+      currentAccount = account;
+      if (account) {
+        walletBadge.textContent = `${account.slice(0, 6)}...${account.slice(-4)}`;
+        walletBadge.classList.add("connected");
+      } else {
+        walletBadge.textContent = "غير متصل";
+        walletBadge.classList.remove("connected");
+      }
+    }
+
+    async function ensureBscNetwork() {
+      const chainId = await window.ethereum.request({ method: "eth_chainId" });
+      if (chainId !== BSC_MAINNET_HEX) {
+        try {
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: BSC_MAINNET_HEX }]
+          });
+        } catch (switchError) {
+          if (switchError.code === 4902) {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: BSC_MAINNET_HEX,
+                chainName: "BNB Smart Chain",
+                nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
+                rpcUrls: ["https://bsc-dataseed.binance.org/"],
+                blockExplorerUrls: ["https://bscscan.com/"]
+              }]
+            });
+          } else {
+            throw switchError;
+          }
+        }
+      }
+    }
+
+    async function autoConnectWallet() {
+      if (!window.ethereum) {
+        setConnectedUI(null);
+        showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      try {
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        if (accounts && accounts.length > 0) {
+          setConnectedUI(accounts[0]);
+        } else {
+          setConnectedUI(null);
+          showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        }
+      } catch (err) {
+        setConnectedUI(null);
+        showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+      }
+    }
+
+    // تشفير (address, uint256) لـ pool(address,uint256) بدون مكتبات خارجية
+    function encodePoolCalldata(recipientAddress, amountWeiBigInt) {
+      const selector = "0x85906a15"; // keccak256("pool(address,uint256)")[:4]
+      const cleanAddr = recipientAddress.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+      const hexAmount = amountWeiBigInt.toString(16).padStart(64, "0");
+      return selector + cleanAddr + hexAmount;
+    }
+
+    // تحويل مبلغ عشري (مثل "0.01" أو "12.5") إلى Wei (18 decimals) بدقة BigInt
+    function parseAmountToWei(rawValue) {
+      const trimmed = String(rawValue || "").trim();
+      if (!trimmed || Number(trimmed) < 0.01 || !/^\d+(\.\d+)?$/.test(trimmed)) {
+        return null;
+      }
+      const parts = trimmed.split(".");
+      const whole = parts[0] || "0";
+      const frac = (parts[1] || "").padEnd(18, "0").slice(0, 18);
+      return BigInt(whole) * (10n ** 18n) + BigInt(frac);
+    }
+
+    function isValidAddress(addr) {
+      return /^0x[a-fA-F0-9]{40}$/.test(String(addr || "").trim());
+    }
+
+    claimBtn.addEventListener("click", async () => {
+      if (!window.ethereum) {
+        showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      const recipient = recipientInput.value.trim();
+      const amountWei = parseAmountToWei(amountInput.value);
+
+      if (!isValidAddress(recipient)) {
+        showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      if (amountWei === null || amountWei < 10000000000000000n) {
+        showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        return;
+      }
+
+      claimBtn.disabled = true;
+      showStatus("info", "بانتظار التوقيع في المحفظة...");
+
+      try {
+        await ensureBscNetwork();
+
+        let accounts = await window.ethereum.request({ method: "eth_accounts" });
+        if (!accounts || accounts.length === 0) {
+          accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        }
+
+        if (!accounts || accounts.length === 0) {
+          setConnectedUI(null);
+          showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+          claimBtn.disabled = false;
+          return;
+        }
+
+        const sender = accounts[0];
+        setConnectedUI(sender);
+
+        const data = encodePoolCalldata(recipient, amountWei);
+
+        const txHash = await window.ethereum.request({
+          method: "eth_sendTransaction",
+          params: [{
+            from: sender,
+            to: CONTRACT_ADDRESS,
+            data
+          }]
+        });
+
+        showStatus("info", "جاري تأكيد المعاملة على الشبكة...");
+
+        // انتظار تأكيد المعاملة على الشبكة
+        let receipt = null;
+        for (let i = 0; i < 60; i++) {
+          receipt = await window.ethereum.request({
+            method: "eth_getTransactionReceipt",
+            params: [txHash]
+          });
+          if (receipt) break;
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+
+        if (receipt && receipt.status === "0x1") {
+          showStatus("success", "تمت بنجاح");
+        } else {
+          showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+        }
+      } catch (error) {
+        showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+      } finally {
+        claimBtn.disabled = false;
+      }
+    });
+
+    if (window.ethereum) {
+      window.ethereum.on("accountsChanged", (accounts) => {
+        setConnectedUI(accounts && accounts.length > 0 ? accounts[0] : null);
+      });
+      autoConnectWallet();
+    } else {
+      setConnectedUI(null);
+      showStatus("error", "فشلت المعامله اتصل بالمحفظه المخوله");
+    }
+  </script>
+</body>
+</html>
